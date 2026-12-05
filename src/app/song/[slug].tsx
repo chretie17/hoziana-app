@@ -3,6 +3,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 
+import { FavoriteButton } from "@/components/FavoriteButton";
 import { Button, Heading, Kicker, Screen } from "@/components/ui";
 import { useContent } from "@/lib/content";
 import { useLanguage } from "@/lib/i18n";
@@ -74,7 +75,10 @@ export default function SongPage() {
         <View style={[styles.hero, { backgroundColor: palette.dark }]}>
           {song.order ? <Text style={[styles.heroNumber, { color: palette.darkSoft }]} accessible={false}>{song.order}</Text> : null}
           <Kicker light>{song.status === "awaiting-review" ? t.awaitingReview : song.order ? `${t.songbook} · ${String(song.order).padStart(2, "0")}` : t.songbook}</Kicker>
-          <Heading light size={26} style={styles.title}>{song.title}</Heading>
+          <View style={styles.titleRow}>
+            <Heading light size={26} style={[styles.title, styles.titleText]}>{song.title}</Heading>
+            <FavoriteButton slug={song.slug} title={song.title} light />
+          </View>
           <View style={styles.facts}>
             {song.key ? <Fact icon="musical-note" label={t.key} value={song.key} /> : null}
             {song.bibleReference ? <Fact icon="book-outline" label={t.scripture} value={song.bibleReference} /> : null}
@@ -271,6 +275,8 @@ function SongAudio({ song }: { song: Song }) {
 }
 
 const styles = StyleSheet.create({
+  titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  titleText: { flex: 1, paddingRight: 0 },
   content: { paddingBottom: 48 },
   missing: { padding: 24, gap: 16 },
   hero: { margin: 12, marginBottom: 0, padding: 16, paddingTop: 16, borderRadius: 22, overflow: "hidden" },

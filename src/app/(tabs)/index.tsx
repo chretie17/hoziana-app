@@ -7,6 +7,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, Vie
 import { EventCard } from "@/components/EventCard";
 import { Heading, Kicker, Screen, StatusNote, type IconName } from "@/components/ui";
 import { upcomingEvents } from "@/lib/events";
+import { useFavorites } from "@/lib/favorites";
 import { languages, useLanguage } from "@/lib/i18n";
 import { useContent } from "@/lib/content";
 import { usePlayer } from "@/lib/player";
@@ -112,6 +113,8 @@ export default function Home() {
           <Tile icon="play-circle" label={t.watchAndListen} detail={t.videosShort} onPress={() => router.navigate("/listen")} />
           <Tile icon="newspaper" label={t.latestNews} detail={t.newsShort} onPress={() => router.navigate("/updates")} />
         </View>
+
+        <MySongs bySlug={bySlug} />
 
         {recentSongs.length > 0 && (
           <View style={styles.section}>
@@ -319,6 +322,73 @@ function SongLine({ song, first, query = "", onOpen }: { song: Song; first: bool
   );
 }
 
+/**
+ * The songs kept with ♡: the newest few, how many in all, and — when any of
+ * them has a recording — one button that plays them all, one after another.
+ * Before anything is kept, a quiet card shows where the heart is.
+ */
+function MySongs({ bySlug }: { bySlug: Map<string, Song> }) {
+  const { t } = useLanguage();
+  const palette = usePalette();
+  const { favorites } = useFavorites();
+  const { playList, queue } = usePlayer();
+  const kept = favorites.map((slug) => bySlug.get(slug)).filter((song): song is Song => Boolean(song));
+  const playable = kept.filter((song) => song.audioUrl);
+  const playingThese = queue.length > 0 && queue.every((entry) => kept.some((song) => song.slug === entry.slug));
+
+  if (kept.length === 0) {
+    return (
+      <View style={styles.section}>
+        <View style={[styles.keepHint, { backgroundColor: palette.card, borderColor: palette.line }]}>
+          <View style={[styles.keepHintIcon, { backgroundColor: palette.sand }]}>
+            <Ionicons name="heart-outline" size={24} color={palette.accentDeep} />
+          </View>
+          <View style={styles.flex}>
+            <Text style={[styles.keepHintTitle, { color: palette.ink }]}>{t.favoritesEmptyTitle}</Text>
+            <Text style={[styles.keepHintBody, { color: palette.muted }]}>{t.favoritesEmptyBody}</Text>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.section}>
+      <View style={[styles.mine, { backgroundColor: palette.dark }]}>
+        <View style={styles.mineHead}>
+          <View style={[styles.mineHeart, { backgroundColor: palette.accent }]}>
+            <Ionicons name="heart" size={20} color={palette.dark} />
+          </View>
+          <View style={styles.flex}>
+            <Text style={[styles.mineTitle, { color: palette.onDark }]}>{t.mySongs}</Text>
+            <Text style={[styles.mineCount, { color: palette.onDarkMuted }]}>{t.keptCount(kept.length)}</Text>
+          </View>
+          {kept.length > 4 ? (
+            <Pressable onPress={() => router.navigate({ pathname: "/songs", params: { only: "favorites" } })} hitSlop={10} accessibilityRole="link">
+              <Text style={[styles.mineAll, { color: palette.accent }]}>{t.seeAll} →</Text>
+            </Pressable>
+          ) : null}
+        </View>
+        {playable.length > 0 ? (
+          <Pressable
+            onPress={() => playList(playable.map((song) => ({ slug: song.slug, title: song.title, url: song.audioUrl as string })))}
+            style={({ pressed }) => [styles.minePlay, { backgroundColor: palette.accent }, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel={`${t.playMySongs} (${playable.length})`}
+          >
+            <Ionicons name={playingThese ? "musical-notes" : "play"} size={18} color={palette.dark} />
+            <Text style={[styles.minePlayText, { color: palette.dark }]}>{t.playMySongs}</Text>
+            <Text style={[styles.minePlayCount, { color: palette.dark }]}>{playable.length}</Text>
+          </Pressable>
+        ) : null}
+        <View style={[styles.mineList, { backgroundColor: palette.card }]}>
+          {kept.slice(0, 4).map((song, index) => <SongLine key={song.slug} song={song} first={index === 0} />)}
+        </View>
+      </View>
+    </View>
+  );
+}
+
 /** Today's song, opening on its first lines, with its recording when it has one. */
 function SongOfTheDay({ song }: { song: Song }) {
   const { t } = useLanguage();
@@ -420,6 +490,21 @@ const styles = StyleSheet.create({
   lineText: { flex: 1, gap: 2, paddingVertical: 8 },
   lineTitle: { fontFamily: fonts.textBold, fontSize: 15 },
   sungLine: { fontFamily: fonts.displayItalic, fontSize: 14 },
+
+  keepHint: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, borderStyle: "dashed" },
+  keepHintIcon: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+  keepHintTitle: { fontFamily: fonts.textBold, fontSize: 15 },
+  keepHintBody: { fontFamily: fonts.text, fontSize: 13.5, lineHeight: 19, marginTop: 3 },
+  mine: { padding: 14, borderRadius: 24, gap: 12 },
+  mineHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 4, paddingTop: 4 },
+  mineHeart: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  mineTitle: { fontFamily: fonts.display, fontSize: 24, lineHeight: 28 },
+  mineCount: { fontFamily: fonts.textMedium, fontSize: 12.5, marginTop: 1 },
+  mineAll: { fontFamily: fonts.textBold, fontSize: 13 },
+  minePlay: { flexDirection: "row", alignItems: "center", gap: 10, height: 50, paddingHorizontal: 18, borderRadius: 25 },
+  minePlayText: { flex: 1, fontFamily: fonts.textBold, fontSize: 15 },
+  minePlayCount: { fontFamily: fonts.textBold, fontSize: 13, opacity: 0.7 },
+  mineList: { borderRadius: 16, overflow: "hidden" },
 
   today: { padding: 18, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, gap: 14 },
   todayHead: { flexDirection: "row", alignItems: "center", gap: 14 },

@@ -10,7 +10,7 @@ import { fonts, usePalette } from "@/lib/theme";
 
 /** The song that is playing, docked under every page while it plays. */
 export function MiniPlayer() {
-  const { track, status, toggle, stop } = usePlayer();
+  const { track, status, toggle, stop, queue, position, skip } = usePlayer();
   const { t } = useLanguage();
   const palette = usePalette();
   const logo = useContent().content.brand.logoUrl;
@@ -29,12 +29,19 @@ export function MiniPlayer() {
         <Image source={logo} style={styles.art} contentFit="cover" />
         <View style={styles.text}>
           <Text numberOfLines={1} style={styles.title}>{track.title}</Text>
-          <Text style={[styles.state, { color: palette.accentSoft }]}>{status.playing ? t.playing : t.paused}</Text>
+          <Text numberOfLines={1} style={[styles.state, { color: palette.accentSoft }]}>
+            {queue.length > 1 ? `♥ ${t.mySongs} · ${position + 1}/${queue.length}` : status.playing ? t.playing : t.paused}
+          </Text>
         </View>
       </Pressable>
       <Pressable onPress={() => toggle(track)} hitSlop={8} style={[styles.round, { backgroundColor: palette.accent }]} accessibilityRole="button" accessibilityLabel={status.playing ? t.paused : t.playing}>
         <Ionicons name={status.playing ? "pause" : "play"} size={20} color={palette.dark} style={status.playing ? undefined : styles.playNudge} />
       </Pressable>
+      {queue.length > 1 ? (
+        <Pressable onPress={() => skip(1)} hitSlop={8} style={styles.close} accessibilityRole="button" accessibilityLabel={t.nextSong}>
+          <Ionicons name="play-skip-forward" size={20} color="#fff" />
+        </Pressable>
+      ) : null}
       <Pressable onPress={stop} hitSlop={10} style={styles.close} accessibilityRole="button" accessibilityLabel={t.close}>
         <Ionicons name="close" size={20} color="#ffffffaa" />
       </Pressable>
