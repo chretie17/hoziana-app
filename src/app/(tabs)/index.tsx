@@ -364,7 +364,7 @@ function MySongs({ bySlug }: { bySlug: Map<string, Song> }) {
             <Text style={[styles.mineCount, { color: palette.onDarkMuted }]}>{t.keptCount(kept.length)}</Text>
           </View>
           {kept.length > 4 ? (
-            <Pressable onPress={() => router.navigate({ pathname: "/songs", params: { only: "favorites" } })} hitSlop={10} accessibilityRole="link">
+            <Pressable onPress={() => router.navigate("/favorites")} hitSlop={10} accessibilityRole="link">
               <Text style={[styles.mineAll, { color: palette.accent }]}>{t.seeAll} →</Text>
             </Pressable>
           ) : null}

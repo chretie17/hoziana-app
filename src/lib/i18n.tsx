@@ -7,7 +7,7 @@ import type { LanguageCode, LocalizedCopy, VideoFormat } from "@/lib/types";
 /** Wording reused from the website where it has the same job, so the two read alike. */
 const copy = {
   rw: {
-    tabs: { home: "Ahabanza", songs: "Indirimbo", listen: "Umva", updates: "Amakuru", story: "Amateka" },
+    tabs: { home: "Ahabanza", songs: "Indirimbo", favorites: "Nkunda", listen: "Umva", updates: "Amakuru", story: "Amateka" },
     welcome: "Murakaza neza",
     greeting: ["Mwaramutse", "Mwiriwe", "Mwiriwe"] as [string, string, string],
     homeHeading: "Turaririmba iki uyu munsi?",
@@ -108,10 +108,13 @@ const copy = {
     favoritesEmptyTitle: "Bika indirimbo ukunda",
     favoritesEmptyBody: "Kanda ♡ ku ndirimbo iyo ari yo yose, izahita iza hano — n’iyo nta interineti.",
     noFavoritesYet: "Nta ndirimbo urashyira mu zo ukunda.",
+    playAll: "Umva zose",
+    shuffle: "Vanga",
+    favoritesPrivate: "Izi ndirimbo zibitswe kuri iyi telefoni gusa.",
     categories: { Announcement: "Itangazo", Event: "Igikorwa", Ministry: "Ivugabutumwa", Music: "Umuziki", Community: "Umuryango" } as Record<string, string>,
   },
   en: {
-    tabs: { home: "Home", songs: "Songs", listen: "Listen", updates: "Updates", story: "Our story" },
+    tabs: { home: "Home", songs: "Songs", favorites: "My songs", listen: "Listen", updates: "Updates", story: "Our story" },
     welcome: "Welcome",
     greeting: ["Good morning", "Good afternoon", "Good evening"] as [string, string, string],
     homeHeading: "What shall we sing today?",
@@ -212,10 +215,13 @@ const copy = {
     favoritesEmptyTitle: "Keep the songs you love",
     favoritesEmptyBody: "Tap ♡ on any song and it will wait for you here — even with no signal.",
     noFavoritesYet: "No songs kept yet.",
+    playAll: "Play all",
+    shuffle: "Shuffle",
+    favoritesPrivate: "Kept on this phone only.",
     categories: { Announcement: "Announcement", Event: "Event", Ministry: "Ministry", Music: "Music", Community: "Community" } as Record<string, string>,
   },
   fr: {
-    tabs: { home: "Accueil", songs: "Chants", listen: "Écouter", updates: "Actualités", story: "Histoire" },
+    tabs: { home: "Accueil", songs: "Chants", favorites: "Mes chants", listen: "Écouter", updates: "Actualités", story: "Histoire" },
     welcome: "Bienvenue",
     greeting: ["Bonjour", "Bonjour", "Bonsoir"] as [string, string, string],
     homeHeading: "Que chantons-nous aujourd’hui ?",
@@ -316,6 +322,9 @@ const copy = {
     favoritesEmptyTitle: "Gardez les chants que vous aimez",
     favoritesEmptyBody: "Touchez ♡ sur un chant : il vous attendra ici, même sans connexion.",
     noFavoritesYet: "Aucun chant gardé pour le moment.",
+    playAll: "Tout écouter",
+    shuffle: "Aléatoire",
+    favoritesPrivate: "Gardés sur ce téléphone uniquement.",
     categories: { Announcement: "Annonce", Event: "Événement", Ministry: "Ministère", Music: "Musique", Community: "Communauté" } as Record<string, string>,
   },
 };

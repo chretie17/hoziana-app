@@ -50,7 +50,8 @@ export function MiniPlayer() {
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 12, paddingRight: 8, paddingVertical: 9, overflow: "hidden" },
+  // A rounded card floating above the menu, in the same shape language.
+  bar: { flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 12, marginTop: 6, paddingLeft: 10, paddingRight: 6, paddingVertical: 8, borderRadius: 26, overflow: "hidden" },
   progress: { position: "absolute", top: 0, left: 0, height: 2 },
   main: { flex: 1, flexDirection: "row", alignItems: "center", gap: 11 },
   art: { width: 40, height: 40, borderRadius: 20 },
