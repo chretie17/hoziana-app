@@ -1,17 +1,19 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useDeferredValue, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { Animated, Easing, type NativeScrollEvent, type NativeSyntheticEvent, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { AlbumCover } from "@/components/AlbumCover";
 import { Body, Heading, Kicker, Screen, SearchField, StatusNote } from "@/components/ui";
 import { useContent } from "@/lib/content";
+import { useFavorites } from "@/lib/favorites";
 import { useLanguage } from "@/lib/i18n";
 import { lyricsMatch, normalizeSearch } from "@/lib/search";
 import { fonts, usePalette, type Palette } from "@/lib/theme";
 import type { Song } from "@/lib/types";
 
-type Filter = "all" | "audio";
+type Filter = "all" | "audio" | "favorites";
+const filterFor = (only?: string): Filter => (only === "audio" || only === "favorites" ? only : "all");
 type Order = "number" | "letter" | "albums";
 type Section = { letter: string; songs: Song[] };
 
@@ -34,13 +36,13 @@ export default function Songs() {
     setLinkedQuery(q);
     setQuery(q ?? "");
   }
-  const [filter, setFilter] = useState<Filter>(only === "audio" ? "audio" : "all");
+  const [filter, setFilter] = useState<Filter>(filterFor(only));
   // Home's "With audio" can arrive while this tab is already open, so the
   // filter follows the link each time it changes rather than only at first.
   const [linked, setLinked] = useState(only);
   if (only !== linked) {
     setLinked(only);
-    setFilter(only === "audio" ? "audio" : "all");
+    setFilter(filterFor(only));
   }
   const deferred = useDeferredValue(query);
   const [order, setOrder] = useState<Order>("number");
@@ -51,6 +53,8 @@ export default function Songs() {
     [content.songs],
   );
   const withAudio = ordered.some((song) => song.audioUrl);
+  const { favorites } = useFavorites();
+  const kept = useMemo(() => new Set(favorites), [favorites]);
 
   // Titles, keys, verses and numbers first; then songs whose words hold
   // what was typed — a line someone remembers without knowing the title.
@@ -59,12 +63,13 @@ export default function Songs() {
     const named: Song[] = [], sung: Song[] = [];
     for (const song of ordered) {
       if (filter === "audio" && !song.audioUrl) continue;
+      if (filter === "favorites" && !kept.has(song.slug)) continue;
       if (!needle) { named.push(song); continue; }
       if ([song.title, song.key ?? "", song.bibleReference ?? "", String(song.order ?? "")].some((field) => normalizeSearch(field).includes(needle))) named.push(song);
       else if (lyricsMatch(song, deferred) !== null) sung.push(song);
     }
     return [...named, ...sung];
-  }, [ordered, deferred, filter]);
+  }, [ordered, deferred, filter, kept]);
 
   // A–Z: a group under each letter, "#" last.
   const sections = useMemo<Section[]>(() => {
@@ -142,16 +147,24 @@ export default function Songs() {
                 { value: "albums", label: t.albums, icon: "disc" },
               ]}
             />
+          </View>
+          <View style={styles.filters}>
+            <FilterPill
+              icon={filter === "favorites" ? "heart" : "heart-outline"}
+              label={t.mySongs}
+              spoken={t.favoritesOnly}
+              active={filter === "favorites"}
+              onPress={() => setFilter(filter === "favorites" ? "all" : "favorites")}
+              palette={palette}
+            />
             {withAudio && (
-              <Pressable
+              <FilterPill
+                icon="headset"
+                label={t.withRecording}
+                active={filter === "audio"}
                 onPress={() => setFilter(filter === "audio" ? "all" : "audio")}
-                accessibilityRole="button"
-                accessibilityState={{ selected: filter === "audio" }}
-                accessibilityLabel={t.withRecording}
-                style={[styles.audioToggle, { borderColor: palette.darkSoft }, filter === "audio" && { backgroundColor: palette.accent, borderColor: palette.accent }]}
-              >
-                <Ionicons name="headset" size={17} color={filter === "audio" ? palette.dark : palette.onDark} />
-              </Pressable>
+                palette={palette}
+              />
             )}
           </View>
           <StatusNote />
@@ -162,12 +175,12 @@ export default function Songs() {
         ) : songs.length === 0 ? (
           <View style={styles.empty}>
             <View style={[styles.emptyIcon, { backgroundColor: palette.sand }]}><Ionicons name="search" size={26} color={palette.accentDeep} /></View>
-            <Heading size={24} style={styles.emptyTitle}>{t.noSong}</Heading>
-            <Body muted>{t.noSongHelp}</Body>
+            <Heading size={24} style={styles.emptyTitle}>{filter === "favorites" && !deferred ? t.noFavoritesYet : t.noSong}</Heading>
+            <Body muted>{filter === "favorites" && !deferred ? t.favoritesEmptyBody : t.noSongHelp}</Body>
           </View>
         ) : order === "number" ? (
           <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.line }]}>
-            {songs.map((song, index) => <SongRow key={song.slug} song={song} first={index === 0} query={deferred} />)}
+            {songs.map((song, index) => <SongRow key={song.slug} song={song} first={index === 0} query={deferred} kept={kept.has(song.slug)} />)}
           </View>
         ) : (
           sections.flatMap((section) => [
@@ -187,7 +200,7 @@ export default function Songs() {
               onLayout={(event) => { offsets.current[section.letter] = event.nativeEvent.layout.y; }}
               style={[styles.card, styles.letterCard, { backgroundColor: palette.card, borderColor: palette.line }]}
             >
-              {section.songs.map((song, index) => <SongRow key={song.slug} song={song} first={index === 0} query={deferred} />)}
+              {section.songs.map((song, index) => <SongRow key={song.slug} song={song} first={index === 0} query={deferred} kept={kept.has(song.slug)} />)}
             </View>,
           ])
         )}
@@ -343,7 +356,23 @@ function LetterRail({ palette, letters, active, onPick }: { palette: Palette; le
 const RAIL_LETTER = 18;
 const RAIL_PADDING = 6;
 
-const SongRow = memo(function SongRow({ song, first, query = "" }: { song: Song; first: boolean; query?: string }) {
+/** A filter under the search: on, it fills with the accent colour. */
+function FilterPill({ icon, label, spoken, active, onPress, palette }: { icon: ComponentProps<typeof Ionicons>["name"]; label: string; spoken?: string; active: boolean; onPress: () => void; palette: Palette }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      accessibilityLabel={spoken ?? label}
+      style={({ pressed }) => [styles.filterPill, { borderColor: active ? palette.accent : palette.darkSoft, backgroundColor: active ? palette.accent : "transparent" }, pressed && { opacity: 0.8 }]}
+    >
+      <Ionicons name={icon} size={15} color={active ? palette.dark : palette.onDark} />
+      <Text style={[styles.filterText, { color: active ? palette.dark : palette.onDark }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const SongRow = memo(function SongRow({ song, first, query = "", kept = false }: { song: Song; first: boolean; query?: string; kept?: boolean }) {
   const palette = usePalette();
   const { t } = useLanguage();
   const number = song.order ? String(song.order).padStart(2, "0") : "—";
@@ -384,6 +413,7 @@ const SongRow = memo(function SongRow({ song, first, query = "" }: { song: Song;
         </View>}
       </View>
       <View style={styles.badges}>
+        {kept ? <Ionicons name="heart" size={14} color={palette.accentDeep} accessibilityLabel={t.mySongs} /> : null}
         {song.audioUrl ? (
           <View style={[styles.mediaDot, { backgroundColor: palette.accentSoft }]}><Ionicons name="headset" size={12} color={palette.accentDeep} /></View>
         ) : null}
@@ -411,7 +441,9 @@ const styles = StyleSheet.create({
   segment: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 36, borderRadius: 999 },
   segmentSelected: { shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   segmentText: { fontFamily: fonts.textBold, fontSize: 13, letterSpacing: 0.2 },
-  audioToggle: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  filters: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  filterPill: { flexDirection: "row", alignItems: "center", gap: 7, height: 38, paddingHorizontal: 15, borderRadius: 19, borderWidth: 1 },
+  filterText: { fontFamily: fonts.textBold, fontSize: 13 },
 
   card: { marginHorizontal: 12, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
   letterCard: { marginBottom: 6 },

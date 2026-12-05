@@ -11,6 +11,7 @@ import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ContentProvider } from "@/lib/content";
+import { FavoritesProvider } from "@/lib/favorites";
 import { LanguageProvider } from "@/lib/i18n";
 import { PlayerProvider } from "@/lib/player";
 import { RecentsProvider } from "@/lib/recents";
@@ -65,9 +66,11 @@ export default function RootLayout() {
       <ContentProvider>
         <LanguageProvider>
           <RecentsProvider>
-            <PlayerProvider>
-              <Navigator />
-            </PlayerProvider>
+            <FavoritesProvider>
+              <PlayerProvider>
+                <Navigator />
+              </PlayerProvider>
+            </FavoritesProvider>
           </RecentsProvider>
         </LanguageProvider>
       </ContentProvider>
